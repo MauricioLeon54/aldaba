@@ -3,7 +3,9 @@ package fakecloud
 import (
 	"bytes"
 	"encoding/json"
+	"regexp"
 	"strings"
+	"unicode"
 
 	mochi "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/packets"
@@ -14,7 +16,7 @@ import (
 func (fake *Cloud) ID() string { return "fakecloud" }
 
 func (fake *Cloud) Provides(event byte) bool {
-	return bytes.Contains([]byte{mochi.OnConnectAuthenticate, mochi.OnACLCheck, mochi.OnPublished}, []byte{event})
+	return bytes.Contains([]byte{mochi.OnConnectAuthenticate, mochi.OnACLCheck, mochi.OnSubscribe, mochi.OnPublished}, []byte{event})
 }
 
 func (fake *Cloud) policyOf(clientID string) policy {
@@ -46,6 +48,13 @@ func (fake *Cloud) OnACLCheck(client *mochi.Client, topic string, isWrite bool) 
 		fake.report("%s has no permission for %s (publish %v)", client.ID, topic, isWrite)
 	}
 	return isAllowed
+}
+
+func (fake *Cloud) OnSubscribe(client *mochi.Client, packet packets.Packet) packets.Packet {
+	if len(packet.Filters) > 8 {
+		fake.report("%s asked for %d topics at once, AWS takes 8", client.ID, len(packet.Filters))
+	}
+	return packet
 }
 
 // schemaFor names the contract's schema for a topic the box publishes on; empty for AWS's own messages.
@@ -103,6 +112,11 @@ func (fake *Cloud) OnPublished(client *mochi.Client, packet packets.Packet) {
 			fake.job = ""
 		}
 		go fake.send(topic+"/accepted", answer)
+	case strings.HasPrefix(topic, things+"/jobs/") && strings.HasSuffix(topic, "/update"):
+		if refusal := refuseDetails(packet.Payload); refusal != "" {
+			fake.problems = append(fake.problems, "AWS would refuse this status, "+refusal+": "+string(packet.Payload))
+			go fake.send(topic+"/rejected", map[string]string{"code": "InvalidRequest", "message": refusal})
+		}
 	case strings.HasSuffix(topic, "/credentials/get"):
 		var request struct{ RequestID string }
 		var configuration struct {
@@ -117,4 +131,32 @@ func (fake *Cloud) OnPublished(client *mochi.Client, packet packets.Packet) {
 		}
 		go fake.send(strings.TrimSuffix(topic, "/get"), map[string]any{"requestId": request.RequestID, "credentialsVersion": configuration.CredentialsVersion, "credentials": credentials})
 	}
+}
+
+var detailNamePattern = regexp.MustCompile(`^[a-zA-Z0-9:_-]{1,128}$`)
+
+// refuseDetails is what the real service refused when asked on 2026-12-30.
+func refuseDetails(payload []byte) string {
+	var update struct {
+		Status        string
+		StatusDetails map[string]string `json:"statusDetails"`
+	}
+	if json.Unmarshal(payload, &update) != nil {
+		return "it is not valid"
+	}
+	if update.Status == "REJECTED" {
+		return "only a job that has not started can be rejected"
+	}
+	if len(update.StatusDetails) > 10 {
+		return "more than ten details"
+	}
+	for name, value := range update.StatusDetails {
+		if !detailNamePattern.MatchString(name) {
+			return "detail name " + name
+		}
+		if value == "" || strings.ContainsFunc(value, func(character rune) bool { return unicode.Is(unicode.C, character) }) {
+			return "value of " + name
+		}
+	}
+	return ""
 }

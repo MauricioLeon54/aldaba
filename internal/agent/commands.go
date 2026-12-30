@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/MauricioLeon54/aldaba/internal/job"
 	"github.com/MauricioLeon54/aldaba/internal/textlimit"
@@ -18,6 +19,11 @@ func (boxAgent *agent) requestNextJob(ctx context.Context) {
 }
 
 func (boxAgent *agent) handleJobMessage(ctx context.Context, topic string, payload []byte) {
+	if boxAgent.jobs.IsRefusedUpdate(topic) {
+		// The command ended, but its server will see it as still running.
+		boxAgent.logger.Error("box.job_report_refused", "topic", topic, "response", textlimit.Truncate(string(payload), 256))
+		return
+	}
 	switch topic {
 	case boxAgent.jobs.NotifyNext:
 		var message job.ExecutionMessage
@@ -63,15 +69,16 @@ func (boxAgent *agent) runJob(ctx context.Context, execution job.Execution) {
 	}
 }
 
+// reportJob publishes one status, always in a form AWS accepts.
 func (boxAgent *agent) reportJob(ctx context.Context, jobID string, update job.Update) error {
-	return boxAgent.mqtt.PublishJSON(ctx, boxAgent.jobs.Update(jobID), update)
+	return boxAgent.mqtt.PublishJSON(ctx, boxAgent.jobs.Update(jobID), update.Acceptable())
 }
 
 func (boxAgent *agent) executeJob(ctx context.Context, execution job.Execution) job.Outcome {
 	document, err := job.ParseDocument(execution.JobDocument)
 	if err != nil {
 		boxAgent.logger.Warn("box.job_rejected", "jobId", execution.JobID, "message", err.Error())
-		return job.Finished(job.Rejected, map[string]string{"reason": err.Error()})
+		return job.Refused(err.Error())
 	}
 	boxAgent.logger.Info("box.job_started", "jobId", execution.JobID, "operation", string(document.Operation))
 
@@ -91,7 +98,7 @@ func (boxAgent *agent) executeJob(ctx context.Context, execution job.Execution) 
 	case job.OperationCloseBreakGlass:
 		return boxAgent.breakGlass.Close()
 	}
-	return job.Finished(job.Rejected, map[string]string{"reason": "unsupported operation"})
+	return job.Refused("unsupported operation")
 }
 
 // reboot is two-phase: IN_PROGRESS with stage=rebooting before the reboot, SUCCEEDED from the
@@ -114,11 +121,12 @@ func (boxAgent *agent) reboot(ctx context.Context, execution job.Execution) job.
 	return job.Finished(job.InProgress, map[string]string{"stage": rebootingStage})
 }
 
-// checkDevices reports one line per device, "adapter/device" to what it answered.
+// checkDevices reports one detail per adapter, with every device and what it answered.
 func (boxAgent *agent) checkDevices(ctx context.Context) job.Outcome {
 	check := boxAgent.checkSite(ctx)
 	details := map[string]string{}
 	for _, adapter := range check.Adapters {
+		states := []string{}
 		for _, device := range adapter.Devices {
 			state := "unreachable"
 			if device.Reachable {
@@ -127,7 +135,10 @@ func (boxAgent *agent) checkDevices(ctx context.Context) job.Outcome {
 			if device.Status != "" {
 				state += " " + device.Status
 			}
-			details[adapter.Name+"/"+device.ID] = state
+			states = append(states, device.ID+" "+state)
+		}
+		if len(states) > 0 {
+			details[adapter.Name] = strings.Join(states, "; ")
 		}
 	}
 	if len(details) == 0 {

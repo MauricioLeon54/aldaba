@@ -1,5 +1,7 @@
 package job
 
+import "strings"
+
 type Topics struct {
 	Prefix            string
 	NotifyNext        string
@@ -24,5 +26,10 @@ func (topics Topics) Update(jobID string) string {
 }
 
 func (topics Topics) Subscriptions() []string {
-	return []string{topics.NotifyNext, topics.StartNextAccepted, topics.StartNextRejected}
+	return []string{topics.NotifyNext, topics.StartNextAccepted, topics.StartNextRejected, topics.Prefix + "/+/update/rejected"}
+}
+
+// IsRefusedUpdate reports whether topic says that AWS did not take a status.
+func (topics Topics) IsRefusedUpdate(topic string) bool {
+	return strings.HasPrefix(topic, topics.Prefix+"/") && strings.HasSuffix(topic, "/update/rejected")
 }

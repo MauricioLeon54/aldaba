@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -109,18 +110,30 @@ func (session *Session) PublishJSON(ctx context.Context, topic string, payload a
 	return err
 }
 
+// maxTopicsPerSubscribe is an AWS IoT Core limit: it refuses the whole request over it.
+const maxTopicsPerSubscribe = 8
+
 func (session *Session) Subscribe(ctx context.Context, topics ...string) error {
 	manager, err := session.connectionManager()
 	if err != nil {
 		return err
 	}
-	subscriptions := make([]paho.SubscribeOptions, 0, len(topics))
-	for _, topic := range topics {
-		subscriptions = append(subscriptions, paho.SubscribeOptions{Topic: topic, QoS: 1})
+	for group := range slices.Chunk(topics, maxTopicsPerSubscribe) {
+		subscriptions := make([]paho.SubscribeOptions, 0, len(group))
+		for _, topic := range group {
+			subscriptions = append(subscriptions, paho.SubscribeOptions{Topic: topic, QoS: 1})
+		}
+		if err := subscribeGroup(ctx, manager, subscriptions); err != nil {
+			return err
+		}
 	}
+	return nil
+}
+
+func subscribeGroup(ctx context.Context, manager *autopaho.ConnectionManager, subscriptions []paho.SubscribeOptions) error {
 	ctx, cancel := context.WithTimeout(ctx, mqttOperationTimeout)
 	defer cancel()
-	_, err = manager.Subscribe(ctx, &paho.Subscribe{Subscriptions: subscriptions})
+	_, err := manager.Subscribe(ctx, &paho.Subscribe{Subscriptions: subscriptions})
 	return err
 }
 

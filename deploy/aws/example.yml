@@ -1,0 +1,89 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  The two functions a product's server must provide, as small as they can be, to try a stage without
+  writing a server. Not for production: the serials are a parameter instead of a database, and the
+  messages only go to a log.
+
+Parameters:
+  ProductId:
+    Type: String
+    AllowedPattern: '^[a-z0-9]{2,16}$'
+  Stage:
+    Type: String
+    AllowedPattern: '^[a-z0-9]{2,16}$'
+  AllowedSerials:
+    Type: CommaDelimitedList
+    Description: Serials that may register, lowercase and without colons
+
+Resources:
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+
+  # A real one looks the serial up, refuses one that registered before, and refuses when the lookup
+  # fails. AWS waits five seconds.
+  Registration:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProductId}-${Stage}-box-registration'
+      Runtime: python3.13
+      Handler: index.handler
+      Role: !GetAtt FunctionRole.Arn
+      Timeout: 5
+      Environment:
+        Variables:
+          ALLOWED_SERIALS: !Join [',', !Ref AllowedSerials]
+      Code:
+        ZipFile: |
+          import os
+
+          def handler(event, context):
+              serial = event.get("parameters", {}).get("SerialNumber", "")
+              allowed = serial in os.environ["ALLOWED_SERIALS"].split(",")
+              print("registration", serial, "allowed" if allowed else "refused")
+              return {"allowProvisioning": allowed}
+
+  # A real one checks the message against contract/schema, stores it, and ignores a repeated one. The
+  # credentials request has to be answered; here it is only logged.
+  Ingest:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProductId}-${Stage}-box-ingest'
+      Runtime: python3.13
+      Handler: index.handler
+      Role: !GetAtt FunctionRole.Arn
+      Timeout: 10
+      Code:
+        ZipFile: |
+          import json
+
+          def handler(event, context):
+              topic = event.pop("ingestTopic", "")
+              print("MESSAGE", json.dumps({"topic": topic, "message": event}))
+
+  RegistrationLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProductId}-${Stage}-box-registration'
+      RetentionInDays: 7
+
+  IngestLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProductId}-${Stage}-box-ingest'
+      RetentionInDays: 7
+
+Outputs:
+  RegistrationFunctionArn:
+    Value: !GetAtt Registration.Arn
+  IngestFunctionArn:
+    Value: !GetAtt Ingest.Arn

@@ -20,3 +20,9 @@ func Finished(status string, details map[string]string) Outcome {
 func FailedBecause(err error) Outcome {
 	return Finished(Failed, map[string]string{"reason": textlimit.Truncate(err.Error(), MaxDetailBytes)})
 }
+
+// Refused ends a job that was not attempted. AWS has a REJECTED status, but takes it only for a job
+// that has not started, and asking for a job starts it.
+func Refused(reason string) Outcome {
+	return Finished(Failed, map[string]string{"reason": reason, "attempted": "false"})
+}

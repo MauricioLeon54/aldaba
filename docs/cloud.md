@@ -1,12 +1,14 @@
 # Cloud side of a product
 
-**Status:** the templates pass AWS's linter for `us-east-1`, `us-east-2` and `us-west-1`, and the tests run a
-box under their exact permissions. **They have never been deployed.**
+**Status:** deployed and deleted once on real AWS, in `us-east-1`, on 2026-12-30. A box registered, worked, was updated
+and was revoked, and could reach nothing outside its own site. The linter also passes for `us-east-2` and
+`us-west-1`.
 
 | File | Once per | Creates |
 | --- | --- | --- |
 | `deploy/aws/shared.yml` | Product and AWS account | Box type, release bucket, signing key |
 | `deploy/aws/stage.yml` | Stage | Permissions, registration, message rules, lost-message queue, alarms, server policy |
+| `deploy/aws/example.yml` | Test stage | The two functions below, as small as possible, to try a stage without a server |
 | `deploy/aws/create-claim.sh` | Stage | The certificate new boxes use to register |
 
 Each product uses its own id and, better, its own AWS account. Nothing is shared between products.
@@ -46,6 +48,21 @@ Then attach the stack's `ServerPolicyArn` to the server's role, and give the ser
 
 Deleting the shared stack keeps the release bucket and the signing key on purpose: without that key, no box
 in the field accepts another update.
+
+## Good to know
+
+- A box assigned while it is connected needs about a minute: AWS reads the new permissions only on a new
+  connection, so the box restarts itself.
+- When a site loses internet, AWS notices after about 30 seconds.
+- AWS takes at most 8 topics in one subscription and 10 details in the result of a command, and refuses a command
+  marked `REJECTED` once it has started. The box respects the three.
+
+## Deleting a test stage
+
+Delete the stacks in reverse order. What is kept on purpose has to be removed by hand: the release bucket with
+every version of its files, the signing key (AWS waits at least 7 days), and the box type (deprecate it, wait five
+minutes, delete it). The boxes, their certificates, the jobs and the stored registration certificate are not part of
+any stack.
 
 ## Cost
 

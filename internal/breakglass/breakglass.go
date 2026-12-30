@@ -143,13 +143,13 @@ func (glass *Manager) Open(ctx context.Context, execution job.Execution, documen
 	}
 	request, err := validateOpen(document, glass.now())
 	if err != nil {
-		return job.Finished(job.Rejected, map[string]string{"reason": err.Error()})
+		return job.Refused(err.Error())
 	}
 
 	glass.mu.Lock()
 	defer glass.mu.Unlock()
 	if glass.cancel != nil {
-		return job.Finished(job.Rejected, map[string]string{"reason": "a break-glass session is already open"})
+		return job.Refused("a break-glass session is already open")
 	}
 	if err := glass.report(ctx, execution.JobID, job.Update{Status: job.InProgress, StatusDetails: map[string]string{"stage": breakGlassOpeningStage}}); err != nil {
 		return job.FailedBecause(fmt.Errorf("could not record the session before opening it: %w", err))

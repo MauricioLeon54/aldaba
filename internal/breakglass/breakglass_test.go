@@ -418,7 +418,7 @@ func TestBreakGlassSessionOpensRelaysAndCloses(t *testing.T) {
 
 	// One session at a time.
 	glass.HandleNotify(notifyPayload())
-	if outcome := openSession(t, ctx, glass, "open-2", 30*time.Minute); outcome.Update.Status != job.Rejected {
+	if outcome := openSession(t, ctx, glass, "open-2", 30*time.Minute); outcome.Update.StatusDetails["attempted"] != "false" {
 		t.Errorf("second session: %v", outcome)
 	}
 
@@ -507,7 +507,7 @@ func TestBreakGlassJobsThatMustNotOpen(t *testing.T) {
 	glass, _, starter := testGlass(t, "ws://127.0.0.1:1/tunnel")
 	ctx := context.Background()
 
-	if outcome := openSession(t, ctx, glass, "open-1", -time.Minute); outcome.Update.Status != job.Rejected {
+	if outcome := openSession(t, ctx, glass, "open-1", -time.Minute); outcome.Update.StatusDetails["attempted"] != "false" {
 		t.Errorf("expired: %v", outcome)
 	}
 	// Handed back IN_PROGRESS after a restart: the token died with the old process.

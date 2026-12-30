@@ -19,8 +19,8 @@
 An *aldaba* is a door knocker in Spanish. It sits at the door, and only what is allowed gets through.
 
 > [!WARNING]
-> **Early version.** It is well tested against a simulated cloud and simulated printers. It has not run on a real
-> box, against real AWS or with a real printer yet. Do not use it in production.
+> **Early version.** It works against real AWS, running on OpenWrt in a container. It has not run on a real box or
+> with a real printer yet. Do not use it in production.
 
 ## The problem
 
@@ -182,7 +182,7 @@ The box calls `Handle` for each operation and `Check` for the health report. An 
 
 ## What comes next
 
-1. Run it on a real box, against real AWS, with real printers.
+1. Run it on a real box, with real printers.
 2. Release tooling and a ready firmware image.
 3. Adapters for cameras (one still picture) and sensors that must not lose readings.
 
