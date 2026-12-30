@@ -85,7 +85,7 @@ func TestVerifyReleaseNeedsBothTheHashAndTheSignature(t *testing.T) {
 		{"empty signature", sha256Hex, "", "signature does not verify"},
 	}
 	for _, testCase := range cases {
-		err := verify(digest[:], testCase.sha256Hex, testCase.signature, &signer.key.PublicKey)
+		err := Verify(digest[:], testCase.sha256Hex, testCase.signature, &signer.key.PublicKey)
 		if testCase.wantError == "" && err != nil {
 			t.Errorf("%s: %v", testCase.name, err)
 		}
@@ -294,7 +294,7 @@ func TestUpdateAgentRefusesATamperedOrOversizedRelease(t *testing.T) {
 	}{
 		{"tampered bytes", []byte("agent 0.2.0 binarX"), signature, "demo-box 0.2.0", "sha256"},
 		{"signed by someone else", artifact, impostorSignature, "demo-box 0.2.0", "signature"},
-		{"over 32 MB", make([]byte, maxReleaseBytes+1), signature, "demo-box 0.2.0", "limit"},
+		{"over 32 MB", make([]byte, MaxReleaseBytes+1), signature, "demo-box 0.2.0", "limit"},
 		{"another version than announced", artifact, signature, "demo-box 0.1.9", "0.1.9"},
 		{"another product's program", artifact, signature, "other-box 0.2.0", "other-box"},
 	}
