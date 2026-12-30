@@ -64,7 +64,12 @@ func main() {
 }
 ```
 
-That one file becomes a single program of about 7 MB with everything below included:
+```sh
+go mod init acme && go mod tidy
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o acme-box .
+```
+
+That one file becomes a single program of about 8 MB with everything below included:
 
 | | |
 | --- | --- |
