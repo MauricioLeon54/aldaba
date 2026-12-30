@@ -66,9 +66,11 @@ func TestASimulatedProductFromFirstBootToRestart(t *testing.T) {
 	cloud.Request(t, "printer", `{"requestId":"r2","operation":"openShell","body":{}}`)
 	cloud.Await(t, "/printer/response", `{"requestId":"r2","outcome":"REJECTED_OPERATION"`)
 	cloud.Command("checkDevices")
-	cloud.Await(t, "/jobs/checkDevices/update", `"printer/d1":"reachable in 1 ms"`)
+	cloud.Await(t, "/jobs/checkDevices/update", `"printer":"d1 reachable in 1 ms"`)
+	cloud.Command("collectDiagnostics")
+	cloud.Await(t, "/jobs/collectDiagnostics/update", `"status":"SUCCEEDED"`)
 	cloud.Command("runShell")
-	cloud.Await(t, "/jobs/runShell/update", `"status":"REJECTED"`)
+	cloud.Await(t, "/jobs/runShell/update", `"attempted":"false"`)
 	restart(exited)
 
 	cloud.Forget()

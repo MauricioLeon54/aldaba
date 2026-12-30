@@ -62,12 +62,12 @@ func TestJobDispatch(t *testing.T) {
 		wantCommands  []string
 		wantExitCode  int32
 	}{
-		{name: "unknown operation is rejected", document: `{"operation":"runShell"}`, wantStatus: "REJECTED", wantExitCode: -1},
+		{name: "unknown operation is rejected", document: `{"operation":"runShell"}`, wantStatus: "FAILED", wantDetails: map[string]string{"attempted": "false"}, wantExitCode: -1},
 		{name: "restartAgent succeeds then exits", document: `{"operation":"restartAgent"}`, wantStatus: "SUCCEEDED", wantExitCode: 0},
 		{name: "closeBreakGlass with nothing open", document: `{"operation":"closeBreakGlass"}`, wantStatus: "SUCCEEDED", wantDetails: map[string]string{"wasOpen": "false"}, wantExitCode: -1},
-		{name: "openBreakGlass without a key is rejected", document: `{"operation":"openBreakGlass","tunnelId":"t"}`, wantStatus: "REJECTED", wantExitCode: -1},
+		{name: "openBreakGlass without a key is rejected", document: `{"operation":"openBreakGlass","tunnelId":"t"}`, wantStatus: "FAILED", wantDetails: map[string]string{"attempted": "false"}, wantExitCode: -1},
 		{name: "checkDevices without a device fails", document: `{"operation":"checkDevices"}`, wantStatus: "FAILED", wantDetails: map[string]string{"reason": "no device is configured"}, wantExitCode: -1},
-		{name: "checkDevices reports each device", document: `{"operation":"checkDevices"}`, config: assignedJSON(1, testkit.SiteID), wantStatus: "SUCCEEDED", wantDetails: map[string]string{"printer/d1": "reachable in 1 ms"}, wantExitCode: -1},
+		{name: "checkDevices reports each device", document: `{"operation":"checkDevices"}`, config: assignedJSON(1, testkit.SiteID), wantStatus: "SUCCEEDED", wantDetails: map[string]string{"printer": "d1 reachable in 1 ms"}, wantExitCode: -1},
 		{name: "reboot records the stage then reboots", document: `{"operation":"reboot"}`, wantStatus: "IN_PROGRESS", wantDetails: map[string]string{"stage": "rebooting"}, wantCommands: []string{"reboot"}, wantExitCode: -1},
 		{name: "reboot succeeds after the reboot", document: `{"operation":"reboot"}`, statusDetails: `{"stage":"rebooting"}`, wantStatus: "SUCCEEDED", wantDetails: map[string]string{"uptimeSec": "1234"}, wantExitCode: -1},
 	}

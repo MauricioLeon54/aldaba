@@ -3,8 +3,7 @@
 The exact names and messages. `contract/schema` has the same messages as JSON Schema. Changing anything here changes every box and every server that uses it, so
 change this file first. In the names below, `{product}` is the product's id, such as `acme`.
 
-**Status:** built in the core and tested end to end against a simulated cloud. Not yet run against AWS or
-on a real box.
+**Status:** checked on real AWS on 2026-12-30, with the program on OpenWrt in a container.
 
 ## 1. Names
 
@@ -126,17 +125,20 @@ per adapter.
 
 ## 6. Commands
 
-AWS IoT Jobs with `{ "operation": "…" }`. Anything else is `REJECTED`. A command waits while the box is
-offline.
+AWS IoT Jobs with `{ "operation": "…" }`. A command waits while the box is offline. One the box refuses ends as
+`FAILED` with `"attempted": "false"`: AWS does not take `REJECTED` once a command has started.
 
 | Operation | Does |
 | --- | --- |
 | `restartAgent` | Restarts the program |
 | `reboot` | Restarts the box |
-| `checkDevices` | Checks every device; one detail per `adapter/device` |
+| `checkDevices` | Checks every device; one detail per adapter |
 | `collectDiagnostics` | Network, storage, temperature and the last 20 log lines; at most 8 KB |
 | `updateAgent` | `version`, `url`, `sha256`, `signature`: installs a signed release. The box first runs it once to check that it starts and is the right one, and returns to the previous one if it cannot connect within 120 seconds |
 | `openBreakGlass`, `closeBreakGlass` | Emergency access (§8) |
+
+The details of a result follow AWS's rules: at most ten, names of letters, digits and `:_-`, and values of one
+line. The box adapts them, so a line break in the log arrives as ` | `.
 
 ## 7. Device credentials
 

@@ -23,12 +23,24 @@ elif ! printf '%s' "$found" | grep -q ParameterNotFound; then
 fi
 
 created=$(aws iot create-keys-and-certificate --set-as-active --output json)
-arn=$(printf '%s' "$created" | python3 -c 'import json,sys; print(json.load(sys.stdin)["certificateArn"])')
+field() { printf '%s' "$created" | python3 -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
+arn=$(field certificateArn)
+id=$(field certificateId)
+
+# A certificate that was not stored is useless and still valid: remove it.
+undo() {
+	aws iot detach-policy --policy-name "$product-$stage-box-claim" --target "$arn" 2>/dev/null || true
+	aws iot update-certificate --certificate-id "$id" --new-status INACTIVE || true
+	aws iot delete-certificate --certificate-id "$id" || true
+	echo "nothing was stored, the new certificate was removed" >&2
+}
+trap undo EXIT
+
 aws iot attach-policy --policy-name "$product-$stage-box-claim" --target "$arn"
 printf '%s' "$created" | python3 -c '
 import json, sys
 created = json.load(sys.stdin)
-value = {"certificatePem": created["certificatePem"], "privateKey": created["keyPair"]["PrivateKey"]}
-print(json.dumps({"Name": sys.argv[1], "Type": "SecureString", "Value": json.dumps(value)}))
-' "$name" | aws ssm put-parameter --cli-input-json file:///dev/stdin >/dev/null
+sys.stdout.write(json.dumps({"certificatePem": created["certificatePem"], "privateKey": created["keyPair"]["PrivateKey"]}))
+' | aws ssm put-parameter --name "$name" --type SecureString --value file:///dev/stdin >/dev/null
+trap - EXIT
 echo "stored $name ($arn)"

@@ -10,7 +10,6 @@ const (
 	InProgress = "IN_PROGRESS"
 	Succeeded  = "SUCCEEDED"
 	Failed     = "FAILED"
-	Rejected   = "REJECTED"
 )
 
 const (
