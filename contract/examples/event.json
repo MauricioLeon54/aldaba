@@ -1,0 +1,10 @@
+{
+  "eventId": "job-7d0f6c1e-3b2a-4c5d-8e9f-0a1b2c3d4e5f",
+  "occurredAt": "2026-12-30T18:00:00.000Z",
+  "payload": {
+    "jobId": "7d0f6c1e-3b2a-4c5d-8e9f-0a1b2c3d4e5f",
+    "printerId": "kitchen",
+    "result": "UNCERTAIN",
+    "reason": "the printer stopped accepting data"
+  }
+}

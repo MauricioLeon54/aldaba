@@ -1,0 +1,11 @@
+# Certificates, keys and firmware images must never be committed
+*.pem
+*.crt
+*.key
+*.breakglass
+.env
+!*.pub.pem
+
+/dist/
+/image/out/
+.DS_Store

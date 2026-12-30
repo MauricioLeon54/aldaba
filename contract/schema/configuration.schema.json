@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Desired configuration, server to box (5)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "configVersion"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "configVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "siteId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "telemetryIntervalSec": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 3600
+    },
+    "credentialsVersion": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "adapters": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{1,31}$"
+      },
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    },
+    "lan": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "const": "dhcp"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "mode",
+            "ip",
+            "netmask"
+          ],
+          "properties": {
+            "mode": {
+              "const": "static"
+            },
+            "ip": {
+              "type": "string",
+              "format": "ipv4"
+            },
+            "netmask": {
+              "type": "string",
+              "format": "ipv4"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}

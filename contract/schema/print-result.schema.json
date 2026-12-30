@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Payload of the printer adapter's event (docs/printing.md)",
+  "type": "object",
+  "required": [
+    "jobId",
+    "printerId",
+    "result"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string"
+    },
+    "printerId": {
+      "type": "string"
+    },
+    "result": {
+      "enum": [
+        "COMPLETED",
+        "NOT_SENT",
+        "EXPIRED",
+        "UNCERTAIN"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

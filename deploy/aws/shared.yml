@@ -1,0 +1,94 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Aldaba, once per product and AWS account: the box type, the release bucket and the key that signs
+  releases. Never part of a stage, so deleting a stage cannot delete the key every box trusts.
+
+Parameters:
+  ProductId:
+    Type: String
+    AllowedPattern: '^[a-z0-9]{2,16}$'
+    Description: The profile's ID, such as acme
+
+Resources:
+  BoxThingType:
+    Type: AWS::IoT::ThingType
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ThingTypeName: !Sub '${ProductId}-box'
+
+  # Every stage installs the same builds. A new manifest is announced on EventBridge.
+  ReleaseBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${ProductId}-box-releases-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      NotificationConfiguration:
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+
+  ReleaseBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ReleaseBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: OnlyTLS
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt ReleaseBucket.Arn
+              - !Sub '${ReleaseBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+
+  # The private key never leaves KMS. The build signs the SHA-256 digest of the program (ECDSA_SHA_256,
+  # MessageType DIGEST) and the box verifies it with the public key it carries.
+  ReleaseSigningKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: !Sub '${ProductId} box release signing (ECDSA P-256)'
+      KeySpec: ECC_NIST_P256
+      KeyUsage: SIGN_VERIFY
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          # Who may sign is decided in IAM, not by widening this policy.
+          - Sid: AccountAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'
+            Action: 'kms:*'
+            Resource: '*'
+
+  ReleaseSigningKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub 'alias/${ProductId}-box-release'
+      TargetKeyId: !Ref ReleaseSigningKey
+
+Outputs:
+  ReleaseBucketName:
+    Value: !Ref ReleaseBucket
+  ReleaseSigningKeyArn:
+    Value: !GetAtt ReleaseSigningKey.Arn

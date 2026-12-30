@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "configVersion": 3,
+  "siteId": "11111111-2222-3333-4444-555555555555",
+  "telemetryIntervalSec": 60,
+  "credentialsVersion": 2,
+  "adapters": {
+    "printer": {
+      "printers": [
+        {
+          "id": "kitchen",
+          "host": "192.168.1.50",
+          "port": 9100
+        }
+      ]
+    }
+  },
+  "lan": {
+    "mode": "static",
+    "ip": "192.168.1.60",
+    "netmask": "255.255.255.0"
+  }
+}

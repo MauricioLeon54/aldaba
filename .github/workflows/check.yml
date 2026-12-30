@@ -1,0 +1,22 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /dev/null ./cmd/demobox
+      - run: sh -n deploy/openwrt/box.init && sh -n deploy/openwrt/box-network.sh && sh -n deploy/aws/create-claim.sh
+      - run: pipx run cfn-lint==1.64.0 -r us-east-1 us-east-2 us-west-1 -t deploy/aws/*.yml

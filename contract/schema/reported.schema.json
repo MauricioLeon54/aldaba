@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reported configuration, box to server (5)",
+  "type": "object",
+  "required": [
+    "appliedConfigVersion",
+    "applyError",
+    "agentVersion",
+    "imageVersion"
+  ],
+  "properties": {
+    "appliedConfigVersion": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "applyError": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "agentVersion": {
+      "type": "string"
+    },
+    "imageVersion": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

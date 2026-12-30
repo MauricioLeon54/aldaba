@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telemetry, box to server (4)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "thingName",
+    "agentVersion",
+    "sentAt",
+    "adapters",
+    "counters"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "thingName": {
+      "type": "string"
+    },
+    "agentVersion": {
+      "type": "string"
+    },
+    "imageVersion": {
+      "type": "string"
+    },
+    "sentAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "uptimeSec": {
+      "type": "integer"
+    },
+    "loadAvg1": {
+      "type": "number"
+    },
+    "memTotalKb": {
+      "type": "integer"
+    },
+    "memAvailableKb": {
+      "type": "integer"
+    },
+    "storageFreeKb": {
+      "type": "integer"
+    },
+    "temperatureMilliC": {
+      "type": "integer"
+    },
+    "wanIp": {
+      "type": "string"
+    },
+    "lanIp": {
+      "type": "string"
+    },
+    "configVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "adapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "checkedAt",
+          "devices"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          },
+          "checkedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+          },
+          "devices": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "reachable"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "reachable": {
+                  "type": "boolean"
+                },
+                "latencyMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "status": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "counters": {
+      "type": "object",
+      "required": [
+        "delivered",
+        "failed",
+        "rejected"
+      ],
+      "properties": {
+        "delivered": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "integer"
+        },
+        "rejected": {
+          "type": "integer"
+        }
+      }
+    },
+    "lastRequestAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    }
+  },
+  "additionalProperties": true
+}

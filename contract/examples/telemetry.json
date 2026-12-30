@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "thingName": "demo-dev-box-0200c0ffee01",
+  "agentVersion": "0.1.0",
+  "imageVersion": "stock-glinet-4.7.13",
+  "sentAt": "2026-12-30T18:00:00.000Z",
+  "uptimeSec": 1234,
+  "loadAvg1": 0.01,
+  "memTotalKb": 1013972,
+  "memAvailableKb": 927556,
+  "storageFreeKb": 7130000,
+  "temperatureMilliC": 45504,
+  "wanIp": "192.168.1.20",
+  "lanIp": "192.168.8.1",
+  "configVersion": 3,
+  "adapters": [
+    {
+      "name": "printer",
+      "checkedAt": "2026-12-30T18:00:00.000Z",
+      "devices": [
+        {
+          "id": "kitchen",
+          "reachable": true,
+          "latencyMs": 1
+        }
+      ]
+    }
+  ],
+  "counters": {
+    "delivered": 12,
+    "failed": 0,
+    "rejected": 1
+  },
+  "lastRequestAt": "2026-12-30T17:59:50.000Z"
+}

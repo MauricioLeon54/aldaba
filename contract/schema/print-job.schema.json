@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Body of the printer adapter's print operation (docs/printing.md)",
+  "type": "object",
+  "required": [
+    "jobId",
+    "printerId",
+    "ttlSec"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,49}$"
+    },
+    "printerId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,49}$"
+    },
+    "ttlSec": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600
+    },
+    "data": {
+      "type": "string",
+      "minLength": 4,
+      "contentEncoding": "base64"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "url"
+            ]
+          },
+          {
+            "required": [
+              "sha256"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "required": [
+        "url",
+        "sha256"
+      ]
+    }
+  ]
+}
