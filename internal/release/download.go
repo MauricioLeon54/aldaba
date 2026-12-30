@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	maxReleaseBytes      = 32 << 20
+	MaxReleaseBytes      = 32 << 20
 	releaseDownloadLimit = 5 * time.Minute
 	// maxUpdateStarts is how many times a new binary may start without connecting before the guard
 	// restores the previous one (docs/contract.md §6).

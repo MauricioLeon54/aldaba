@@ -140,7 +140,8 @@ go test ./...
 On Linux they also run the real compiled program: it registers, prints, is killed with a ticket waiting, prints
 it once after restarting, and updates itself.
 
-To put it on a box, follow [preparing a box](docs/install.md) and [the cloud side](docs/cloud.md).
+To publish versions, prepare boxes, make firmware images and print labels there is one command, `cmd/aldaba`:
+follow [preparing a box](docs/install.md) and [the cloud side](docs/cloud.md).
 
 ## Write your own adapter
 
@@ -167,7 +168,7 @@ The box calls `Handle` for each operation and `Check` for the health report. An 
 | [`adapter`](adapter), [`profile`](profile) | What your program uses |
 | [`adapters`](adapters) | Ready-made adapters |
 | [`contract`](contract) | Every message, as JSON Schema with an example |
-| [`cmd`](cmd) | A demo box, and the operator's emergency tool |
+| [`cmd`](cmd) | A demo box, the operator's tool, and the emergency tool |
 | [`deploy`](deploy) | AWS templates and OpenWrt scripts |
 | [`internal`](internal) | How the box works inside |
 
@@ -183,8 +184,7 @@ The box calls `Handle` for each operation and `Check` for the health report. An 
 ## What comes next
 
 1. Run it on a real box, with real printers.
-2. Release tooling and a ready firmware image.
-3. Adapters for cameras (one still picture) and sensors that must not lose readings.
+2. Adapters for cameras (one still picture) and sensors that must not lose readings.
 
 ## Contributing and security
 

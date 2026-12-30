@@ -13,13 +13,19 @@ signature. The box:
 
 ## What you do
 
-There is no release tool yet. A release is:
+```sh
+go tool aldaba release 0.2.0 -notes "Faster printing"
+```
 
-1. Build the program with its version (see [preparing a box](install.md)).
-2. Sign the SHA-256 digest with your key. `deploy/aws/shared.yml` creates one in AWS KMS, so the private key never
-   leaves AWS.
-3. Upload it to the release bucket.
-4. Send the command to a few test boxes first, then to the rest.
+Run it from the folder of your program, with everything committed and the
+[tool added](install.md#before-you-start). It builds the program, signs it with the
+product's key in AWS KMS, checks it as a box would, and uploads it with a `manifest.json` that has everything
+the update command needs. A published version is never replaced.
+
+Then send the command to a few test boxes first, and to the rest later.
+
+To release from GitHub Actions, give the job an AWS role that may read and write the release bucket and sign
+with the key, and run the same command.
 
 Each product signs with its own key. A box never accepts another product's program.
 

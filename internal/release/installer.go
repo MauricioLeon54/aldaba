@@ -52,11 +52,11 @@ func (installer *Installer) Install(ctx context.Context, jobID string, document 
 
 	downloadPath := filepath.Join(installer.DownloadDir, installer.ServiceName+".download")
 	defer os.Remove(downloadPath)
-	digest, err := download(ctx, installer.Client, document.URL, downloadPath, maxReleaseBytes)
+	digest, err := download(ctx, installer.Client, document.URL, downloadPath, MaxReleaseBytes)
 	if err != nil {
 		return job.FailedBecause(err)
 	}
-	if err := verify(digest, document.SHA256, document.Signature, key); err != nil {
+	if err := Verify(digest, document.SHA256, document.Signature, key); err != nil {
 		installer.Logger.Error("box.update_verification_failed", "jobId", jobID, "version", document.Version, "message", err.Error())
 		return job.FailedBecause(err)
 	}

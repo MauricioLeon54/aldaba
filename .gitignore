@@ -7,5 +7,6 @@
 !*.pub.pem
 
 /dist/
-/image/out/
+*.bin
 .DS_Store
+!/deploy/aws/AmazonRootCA1.pem

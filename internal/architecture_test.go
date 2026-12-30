@@ -20,6 +20,7 @@ var mayImport = map[string][]string{
 	"internal":           {"adapter", "profile", "internal"},
 	"internal/fakecloud": {"contract", "deploy/aws"},
 	"cmd/breakglass":     {"internal/tunnel"},
+	"cmd/aldaba":         {"profile", "deploy", "internal/release"},
 	"cmd/demobox":        {"", "adapter", "adapters", "profile"},
 	"":                   {"adapter", "profile", "internal/agent"},
 }
