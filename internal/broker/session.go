@@ -33,6 +33,8 @@ type Publisher interface {
 // exponential backoff. It knows nothing about adapters, shadows or jobs.
 type Session struct {
 	manager atomic.Pointer[autopaho.ConnectionManager]
+	// connection ends when the open connection drops. Nil before the first one.
+	connection atomic.Pointer[context.Context]
 }
 
 type Options struct {
@@ -49,6 +51,7 @@ type Options struct {
 // fire before start returns, so everything they touch must exist before it is called.
 // No Last Will and nothing retained: IoT presence events tell the server when a box goes dark.
 func (session *Session) Start(ctx context.Context, options Options) error {
+	var endConnection atomic.Pointer[context.CancelFunc]
 	manager, err := autopaho.NewConnection(ctx, autopaho.ClientConfig{
 		ServerUrls:                    []*url.URL{options.ServerURL},
 		TlsCfg:                        options.TlsConfig,
@@ -58,12 +61,18 @@ func (session *Session) Start(ctx context.Context, options Options) error {
 		OnConnectionUp: func(manager *autopaho.ConnectionManager, _ *paho.Connack) {
 			// Can fire before NewConnection has returned.
 			session.manager.Store(manager)
+			connection, end := context.WithCancel(ctx)
+			session.connection.Store(&connection)
+			endConnection.Store(&end)
 			options.Logger.Info("box.mqtt_connected", "clientId", options.ClientID)
 			// autopaho requires this callback not to block; the handler subscribes and publishes.
 			go options.OnConnectionUp()
 		},
 		OnConnectionDown: func() bool {
 			options.Logger.Warn("box.mqtt_disconnected")
+			if end := endConnection.Load(); end != nil {
+				(*end)()
+			}
 			options.OnConnectionDown()
 			return true
 		},
@@ -82,6 +91,21 @@ func (session *Session) Start(ctx context.Context, options Options) error {
 	}
 	session.manager.Store(manager)
 	return nil
+}
+
+// limit bounds one operation. A broker never answers on the next connection what it was asked on the last
+// one, so losing the connection ends the wait instead of holding the box until the timeout.
+func (session *Session) limit(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(ctx, mqttOperationTimeout)
+	connection := session.connection.Load()
+	if connection == nil {
+		return ctx, cancel
+	}
+	stop := context.AfterFunc(*connection, cancel)
+	return ctx, func() {
+		stop()
+		cancel()
+	}
 }
 
 func (session *Session) connectionManager() (*autopaho.ConnectionManager, error) {
@@ -104,7 +128,7 @@ func (session *Session) PublishJSON(ctx context.Context, topic string, payload a
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(ctx, mqttOperationTimeout)
+	ctx, cancel := session.limit(ctx)
 	defer cancel()
 	_, err = manager.Publish(ctx, &paho.Publish{Topic: topic, QoS: 1, Payload: encoded})
 	return err
@@ -123,15 +147,15 @@ func (session *Session) Subscribe(ctx context.Context, topics ...string) error {
 		for _, topic := range group {
 			subscriptions = append(subscriptions, paho.SubscribeOptions{Topic: topic, QoS: 1})
 		}
-		if err := subscribeGroup(ctx, manager, subscriptions); err != nil {
+		if err := session.subscribeGroup(ctx, manager, subscriptions); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func subscribeGroup(ctx context.Context, manager *autopaho.ConnectionManager, subscriptions []paho.SubscribeOptions) error {
-	ctx, cancel := context.WithTimeout(ctx, mqttOperationTimeout)
+func (session *Session) subscribeGroup(ctx context.Context, manager *autopaho.ConnectionManager, subscriptions []paho.SubscribeOptions) error {
+	ctx, cancel := session.limit(ctx)
 	defer cancel()
 	_, err := manager.Subscribe(ctx, &paho.Subscribe{Subscriptions: subscriptions})
 	return err
@@ -142,7 +166,7 @@ func (session *Session) Unsubscribe(ctx context.Context, topics ...string) error
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(ctx, mqttOperationTimeout)
+	ctx, cancel := session.limit(ctx)
 	defer cancel()
 	_, err = manager.Unsubscribe(ctx, &paho.Unsubscribe{Topics: topics})
 	return err

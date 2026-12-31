@@ -401,6 +401,10 @@ Resources:
             Resource:
               - !Sub 'arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:thing/${ProductId}-${Stage}-box-*'
               - !Sub 'arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:thinggroup/${ProductId}-${Stage}-boxes*'
+          - Sid: CloseConnections
+            Effect: Allow
+            Action: iot:DeleteConnection
+            Resource: !Sub 'arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:client/${ProductId}-${Stage}-box-*'
           # A certificate's ARN does not say whose it is. The server must revoke only those attached to a
           # box of its own stage.
           - Sid: RevokeCertificates

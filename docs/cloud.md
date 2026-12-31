@@ -51,8 +51,12 @@ in the field accepts another update.
 
 ## Good to know
 
-- A box assigned while it is connected needs about a minute: AWS reads the new permissions only on a new
-  connection, so the box restarts itself.
+- AWS reads what a box may do only when its connection opens. After changing `siteId` or revoking a certificate, call
+  `DeleteConnection` with the box's name: it comes back in seconds with its new permissions, or not at all. Without it a
+  newly assigned box needs about a minute, and a revoked one was still connected two minutes later.
+- Until that new connection opens, a request to the box is lost. The server should not send any.
+- AWS refuses to revoke a certificate twice. A box registered again has its old, revoked certificate next to the new
+  one: go on to the next instead of stopping.
 - When a site loses internet, AWS notices after about 30 seconds.
 - AWS takes at most 8 topics in one subscription and 10 details in the result of a command, and refuses a command
   marked `REJECTED` once it has started. The box respects the three.
