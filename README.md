@@ -123,7 +123,7 @@ restaurants, warehouses, workshops, clinics.
 | | |
 | --- | --- |
 | **Cloud** | AWS IoT Core only |
-| **Box** | Linux with OpenWrt. Designed for the GL.iNet GL-MT2500: two network ports, no Wi-Fi, no Bluetooth |
+| **Box** | Linux with OpenWrt. Designed for the GL.iNet GL-MT2500: two network ports, no Wi-Fi, no Bluetooth. [Others fit too](docs/hardware.md) |
 | **Printers** | By network cable or Wi-Fi, raw TCP (port 9100). Not USB or Bluetooth |
 | **Message size** | 128 KB, an AWS limit. Larger tickets are downloaded, up to 2 MB |
 | **Waiting jobs** | 100 per printer, at most one hour each |
@@ -181,6 +181,7 @@ The box calls `Handle` for each operation and `Check` for the health report. An 
 | [Printing](docs/printing.md) | Jobs, results and what happens when something fails |
 | [Cameras](docs/cameras.md) | One still picture, when the server asks |
 | [Cloud](docs/cloud.md) | AWS: what to deploy, what to write, what it costs |
+| [Choosing a box](docs/hardware.md) | What a box needs, and which ones fit |
 | [Preparing a box](docs/install.md) | From a new router to a working box |
 | [Updates](docs/updates.md) | How a new version reaches the boxes |
 
