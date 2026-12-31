@@ -18,6 +18,9 @@ func TestProfileValidate(t *testing.T) {
 		"two lines":    func(profile *Profile) { profile.DisplayName = "a\nb" },
 		"Stages":       func(profile *Profile) { profile.Stages = nil },
 		"stage":        func(profile *Profile) { profile.Stages = []string{"#"} },
+		"a logo":       func(profile *Profile) { profile.Logo = []byte("\x89PNG") },
+		"a huge logo":  func(profile *Profile) { profile.Logo = append([]byte("<svg"), make([]byte, maxLogoBytes)...) },
+		"a color":      func(profile *Profile) { profile.Color = `red" onload="x` },
 		"wide banner":  func(profile *Profile) { profile.Banner = strings.Repeat("x", 61) },
 		"color banner": func(profile *Profile) { profile.Banner = "\x1b[31mred" },
 	}

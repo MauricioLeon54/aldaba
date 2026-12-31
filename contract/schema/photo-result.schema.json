@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Result of the camera adapter's takePhoto operation (docs/cameras.md)",
+  "type": "object",
+  "required": [
+    "cameraId",
+    "sizeBytes",
+    "sha256"
+  ],
+  "properties": {
+    "cameraId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,49}$"
+    },
+    "sizeBytes": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 8388608
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

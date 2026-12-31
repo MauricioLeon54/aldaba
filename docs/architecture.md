@@ -28,7 +28,7 @@ flowchart TD
   main["aldaba<br/>the entry point"] --> agent
   agent["internal/agent<br/>joins everything"] --> parts
   parts["internal/…<br/>one job each"] --> public
-  adapters["adapters/printer, adapters/httprelay"] --> public
+  adapters["adapters/printer, adapters/camera, adapters/httprelay"] --> public
   public["adapter, profile<br/>what products use"]
 ```
 

@@ -3,7 +3,8 @@
 The `printer` adapter (`adapters/printer`) sends finished bytes, ESC/POS or ZPL, to printers on the site's network.
 It never draws a ticket.
 
-**Status:** tested with simulated printers on Linux and macOS. Not yet with a real printer or a real box.
+**Status:** tested with simulated printers on Linux and macOS. Not yet with a real printer or a real box. Finding
+printers and reading their status were tried on OpenWrt with simulated ones, following the makers' documentation.
 
 ## Settings
 
@@ -11,8 +12,38 @@ It never draws a ticket.
 { "printers": [{ "id": "kitchen", "host": "192.168.1.50", "port": 9100 }], "downloadHost": "bucket.s3.us-east-2.amazonaws.com" }
 ```
 
-Up to 32 printers. `host` must be a private IP address. `port` is 9100 when left out. Without `downloadHost`,
+`language` is optional: see [paper and cover](#paper-and-cover). Up to 32 printers. `host` must be a private IP address. `port` is 9100 when left out. Without `downloadHost`,
 only jobs carried in the message are accepted. Give each printer a fixed address in the site's router.
+
+## Finding the printers
+
+Operation `discover`, with no body. The box looks at its own networks and answers what has port 9100 open:
+
+```json
+{ "printers": [{ "host": "192.168.1.50", "port": 9100, "mac": "00:26:ab:00:00:01", "printerId": "kitchen" }] }
+```
+
+- `printerId` is there when it is already configured. That one is not touched, because it may be printing.
+- `mac` helps to give the printer a fixed address in the router.
+- It takes a few seconds, prints nothing, and looks at 254 addresses per network at most.
+- An empty list of `printers` in the settings is valid, to discover before configuring any.
+
+It finds devices, not their names. To know which is which, send a short test ticket to each.
+
+## Paper and cover
+
+With `"language": "escpos"` (receipts) or `"language": "zpl"` (labels) in a printer's settings, the health report says
+what is wrong with it, in `status`:
+
+| `status` | Meaning |
+| --- | --- |
+| `OUT_OF_PAPER`, `OUT_OF_RIBBON` | It cannot print |
+| `COVER_OPEN`, `PAUSED`, `ERROR` | Somebody has to go to the printer |
+| `PAPER_LOW` | It still prints |
+| `NO_ANSWER` | It takes connections but does not say how it is. Some Zebra printers do this when they are out of labels |
+
+**Set the language only when you are sure.** A printer that does not speak it prints the question. Without it, the
+report says only whether the printer answers.
 
 ## Sending a job
 

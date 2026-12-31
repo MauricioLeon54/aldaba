@@ -2,6 +2,7 @@
 package profile
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"regexp"
@@ -20,18 +21,25 @@ type Profile struct {
 	DisplayName string
 	// Banner is the plain ASCII text shown at login. Empty means DisplayName alone.
 	Banner string
+	// Logo is an SVG for what people see of the box, such as its label. Optional; embed it with go:embed.
+	Logo []byte
+	// Color is the brand's main color, such as "#12203A". Optional.
+	Color string
 	// Stages is the closed set of environments. A typo in a box's stage must not open a new one.
 	Stages []string
 }
 
 var (
 	productIDPattern = regexp.MustCompile(`^[a-z0-9]{2,16}$`)
+	colorPattern     = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 	stagePattern     = regexp.MustCompile(`^[a-z0-9]{2,16}$`)
 )
 
 const (
 	maxDisplayNameBytes = 40
 	maxBannerColumns    = 60
+	// maxLogoBytes keeps a drawing exported with photos inside out of every box.
+	maxLogoBytes = 100 << 10
 )
 
 // Validate reports the first field that is missing or not acceptable.
@@ -41,6 +49,12 @@ func (profile Profile) Validate() error {
 	}
 	if strings.TrimSpace(profile.DisplayName) == "" || len(profile.DisplayName) > maxDisplayNameBytes || !isPrintable(profile.DisplayName) {
 		return fmt.Errorf("profile DisplayName must be 1 to %d printable ASCII characters", maxDisplayNameBytes)
+	}
+	if len(profile.Logo) > 0 && (len(profile.Logo) > maxLogoBytes || !bytes.Contains(profile.Logo, []byte("<svg"))) {
+		return fmt.Errorf("profile Logo must be an SVG of at most %d KB", maxLogoBytes>>10)
+	}
+	if profile.Color != "" && !colorPattern.MatchString(profile.Color) {
+		return fmt.Errorf("profile Color %q must look like #12203A", profile.Color)
 	}
 	if len(profile.Stages) == 0 {
 		return errors.New("profile Stages must name at least one stage")

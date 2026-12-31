@@ -24,6 +24,8 @@ type settings struct {
 		ID   string `json:"id"`
 		Host string `json:"host"`
 		Port int    `json:"port"`
+		// Language lets the box ask for paper and cover. Only for a printer that speaks it: any other prints the question.
+		Language language `json:"language"`
 	} `json:"printers"`
 	DownloadHost string `json:"downloadHost"`
 }
@@ -33,8 +35,8 @@ func configure(raw json.RawMessage, access adapter.Access) (adapter.Service, err
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		return nil, errors.New("settings are not valid")
 	}
-	if len(parsed.Printers) == 0 || len(parsed.Printers) > maxPrinters {
-		return nil, fmt.Errorf("printers must list 1 to %d printers", maxPrinters)
+	if parsed.Printers == nil || len(parsed.Printers) > maxPrinters {
+		return nil, fmt.Errorf("printers must be a list of at most %d printers", maxPrinters)
 	}
 	service := &service{
 		access:       access,
@@ -44,6 +46,7 @@ func configure(raw json.RawMessage, access adapter.Access) (adapter.Service, err
 		boot:         readBootClock,
 		timing:       defaultTiming,
 		resultReady:  make(chan struct{}, 1),
+		search:       defaultSearch,
 	}
 	addresses := map[string]bool{}
 	for _, configured := range parsed.Printers {
@@ -63,8 +66,11 @@ func configure(raw json.RawMessage, access adapter.Access) (adapter.Service, err
 		if port < 1 || port > 65535 || addresses[address] {
 			return nil, fmt.Errorf("printer %s: port is out of range or the address is repeated", configured.ID)
 		}
+		if ask := statusQuestions[configured.Language]; ask == nil && configured.Language != "" {
+			return nil, fmt.Errorf("printer %s: language must be escpos or zpl", configured.ID)
+		}
 		addresses[address] = true
-		service.printers[configured.ID] = newPrinter(configured.ID, address)
+		service.printers[configured.ID] = newPrinter(configured.ID, address, configured.Language)
 		service.order = append(service.order, configured.ID)
 	}
 	return service, nil
