@@ -48,7 +48,7 @@ flowchart LR
 Aldaba is a Go library. This starts a product with your name and your logo:
 
 ```sh
-go run github.com/MauricioLeon54/aldaba/cmd/aldaba@main new acme -name "Acme Box" -logo logo.svg
+go run github.com/MauricioLeon54/aldaba/cmd/aldaba@latest new acme -name "Acme Box" -logo logo.svg
 ```
 
 It writes a small program that you then complete with the devices you need:

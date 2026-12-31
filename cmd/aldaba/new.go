@@ -53,8 +53,8 @@ func (tool tool) create(ctx context.Context, asked newProduct) error {
 	tool.say("downloading the library")
 	for _, arguments := range [][]string{
 		{"mod", "init", product.ServiceName()},
-		{"get", library + "@main"},
-		{"get", "-tool", library + "/cmd/aldaba@main"},
+		{"get", library + "@latest"},
+		{"get", "-tool", library + "/cmd/aldaba@latest"},
 		{"mod", "tidy"},
 	} {
 		if _, err := tool.execute(ctx, call{name: "go", arguments: append([]string{"-C", directory}, arguments...)}); err != nil {
