@@ -1,0 +1,4 @@
+{
+  "cameraId": "dock-1",
+  "uploadUrl": "https://bucket.s3.us-east-2.amazonaws.com/photos/1.jpg?X-Amz-Signature=example"
+}

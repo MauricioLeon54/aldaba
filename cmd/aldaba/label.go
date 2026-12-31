@@ -1,9 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
+	"encoding/xml"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -13,10 +18,9 @@ import (
 	"github.com/MauricioLeon54/aldaba/deploy/openwrt"
 )
 
-var (
-	serialPattern = regexp.MustCompile(`^[0-9a-f]{12}$`)
-	colorPattern  = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
-)
+const defaultColor = "#111111"
+
+var serialPattern = regexp.MustCompile(`^[0-9a-f]{12}$`)
 
 func networkScript() []byte { return openwrt.NetworkScript }
 
@@ -35,25 +39,27 @@ func (tool tool) label(ctx context.Context, rawSerial string, logoPath string, c
 	if err != nil {
 		return err
 	}
-	if !colorPattern.MatchString(color) {
-		return fmt.Errorf("color %q must look like #12203A", color)
-	}
 	product, err := tool.readProfile(ctx)
 	if err != nil {
 		return err
 	}
-	// Everything on the left fits in 28 mm, so the QR code keeps the white margin scanners need.
-	nameSize := min(5, 28/(0.62*float64(len(product.DisplayName))))
-	brand := fmt.Sprintf(`<text x="3" y="9.5" font-size="%.2f" font-weight="700" fill="%s">%s</text>`, nameSize, color, escape(product.DisplayName))
+	// What the flags say wins over the profile.
+	if color != "" {
+		product.Color = color
+	}
 	if logoPath != "" {
-		logo, err := os.ReadFile(logoPath)
-		if err != nil {
+		if product.Logo, err = os.ReadFile(logoPath); err != nil {
 			return err
 		}
-		if !strings.Contains(string(logo), "<svg") {
-			return fmt.Errorf("%s is not an SVG file", logoPath)
-		}
-		brand = fmt.Sprintf(`<image x="3" y="3" width="28" height="9" preserveAspectRatio="xMinYMid meet" href="data:image/svg+xml;base64,%s"/>`, base64.StdEncoding.EncodeToString(logo))
+	}
+	if err := errors.Join(product.Validate(), checkLogo(product.Logo)); err != nil {
+		return err
+	}
+	// Everything on the left fits in 28 mm, so the QR code keeps the white margin scanners need.
+	nameSize := min(5, 28/(0.62*float64(len(product.DisplayName))))
+	brand := fmt.Sprintf(`<text x="3" y="9.5" font-size="%.2f" font-weight="700" fill="%s">%s</text>`, nameSize, cmp.Or(product.Color, defaultColor), escape(product.DisplayName))
+	if len(product.Logo) > 0 {
+		brand = fmt.Sprintf(`<image x="3" y="3" width="28" height="9" preserveAspectRatio="xMinYMid meet" href="data:image/svg+xml;base64,%s"/>`, base64.StdEncoding.EncodeToString(product.Logo))
 	}
 	code, err := qr.Encode(serial, qr.M)
 	if err != nil {
@@ -71,6 +77,31 @@ func (tool tool) label(ctx context.Context, rawSerial string, logoPath string, c
 		return err
 	}
 	tool.say("wrote %s", path)
+	return nil
+}
+
+// checkLogo reads the whole drawing: a broken one would leave an empty space on every label.
+func checkLogo(logo []byte) error {
+	if len(logo) == 0 {
+		return nil
+	}
+	decoder := xml.NewDecoder(bytes.NewReader(logo))
+	root := ""
+	for {
+		token, err := decoder.Token()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return fmt.Errorf("the logo is not a valid SVG: %w", err)
+		}
+		if element, isElement := token.(xml.StartElement); isElement && root == "" {
+			root = element.Name.Local
+		}
+	}
+	if root != "svg" {
+		return errors.New("the logo is not an SVG")
+	}
 	return nil
 }
 

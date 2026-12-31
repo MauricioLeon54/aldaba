@@ -92,7 +92,8 @@ Sent every `telemetryIntervalSec`, 60 by default, and right after connecting or 
 }
 ```
 
-Unknown values are left out. `status` is a short code, never text written by the device. At most 32 devices
+Unknown values are left out. `status` is a short code, never text written by the device: see
+[printing](printing.md#paper-and-cover). At most 32 devices
 per adapter.
 
 ## 5. Configuration

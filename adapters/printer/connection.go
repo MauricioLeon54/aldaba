@@ -25,10 +25,15 @@ type printer struct {
 	line        sync.Mutex
 	isReachable atomic.Bool
 	latency     atomic.Int64
+	language    language
+	// status is what the printer last said is wrong with it, a string.
+	status atomic.Value
 }
 
-func newPrinter(id string, address string) *printer {
-	return &printer{id: id, address: address, wake: make(chan struct{}, 1)}
+func newPrinter(id string, address string, language language) *printer {
+	created := &printer{id: id, address: address, language: language, wake: make(chan struct{}, 1)}
+	created.status.Store("")
+	return created
 }
 
 func (printer *printer) signal() { signal(printer.wake) }
@@ -49,11 +54,14 @@ func (service *service) Check(ctx context.Context) []adapter.DeviceHealth {
 			printer := service.printers[id]
 			if printer.line.TryLock() {
 				if connection, err := printer.connect(ctx); err == nil {
+					printer.status.Store(printer.ask(connection))
 					hangUp(connection)
+				} else {
+					printer.status.Store("")
 				}
 				printer.line.Unlock()
 			}
-			devices[index] = adapter.DeviceHealth{ID: id, Reachable: printer.isReachable.Load(), Latency: time.Duration(printer.latency.Load())}
+			devices[index] = adapter.DeviceHealth{ID: id, Reachable: printer.isReachable.Load(), Latency: time.Duration(printer.latency.Load()), Status: printer.status.Load().(string)}
 		})
 	}
 	checks.Wait()

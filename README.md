@@ -45,28 +45,29 @@ flowchart LR
   end
 ```
 
-Aldaba is a Go library. You write a small program with your name, your environments and the devices you need:
+Aldaba is a Go library. This starts a product with your name and your logo:
+
+```sh
+go run github.com/MauricioLeon54/aldaba/cmd/aldaba@main new acme -name "Acme Box" -logo logo.svg
+```
+
+It writes a small program that you then complete with the devices you need:
 
 ```go
-package main
-
-import (
-	"github.com/MauricioLeon54/aldaba"
-	"github.com/MauricioLeon54/aldaba/adapters/printer"
-	"github.com/MauricioLeon54/aldaba/profile"
-)
+//go:embed logo.svg
+var logo []byte
 
 func main() {
 	aldaba.Main(
-		profile.Profile{ID: "acme", DisplayName: "Acme Box", Stages: []string{"dev", "prod"}},
+		profile.Profile{ID: "acme", DisplayName: "Acme Box", Logo: logo, Stages: []string{"dev", "prod"}},
 		printer.New(),
+		camera.New(),
 	)
 }
 ```
 
 ```sh
-go mod init acme && go mod tidy
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o acme-box .
+cd acme-box && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o acme-box .
 ```
 
 That one file becomes a single program of about 8 MB with everything below included:
@@ -98,7 +99,8 @@ restaurants, warehouses, workshops, clinics.
 
 **What it includes**
 
-- The program that runs on the box, and two adapters: network printers and local HTTP services.
+- The program that runs on the box, and three adapters: network printers, cameras (still pictures) and local HTTP
+  services.
 - The messages between box and server, as [JSON Schema with examples](contract).
 - AWS templates for the permissions, the registration and the message rules.
 - Scripts that turn an OpenWrt router into a locked-down box.
@@ -177,6 +179,7 @@ The box calls `Handle` for each operation and `Check` for the health report. An 
 | [Architecture](docs/architecture.md) | How it is built, and why |
 | [Contract](docs/contract.md) | The exact messages, to write your server |
 | [Printing](docs/printing.md) | Jobs, results and what happens when something fails |
+| [Cameras](docs/cameras.md) | One still picture, when the server asks |
 | [Cloud](docs/cloud.md) | AWS: what to deploy, what to write, what it costs |
 | [Preparing a box](docs/install.md) | From a new router to a working box |
 | [Updates](docs/updates.md) | How a new version reaches the boxes |
@@ -184,7 +187,8 @@ The box calls `Handle` for each operation and `Check` for the health report. An 
 ## What comes next
 
 1. Run it on a real box, with real printers.
-2. Adapters for cameras (one still picture) and sensors that must not lose readings.
+2. Run the camera adapter with real cameras.
+3. An adapter for sensors that must not lose readings.
 
 ## Contributing and security
 

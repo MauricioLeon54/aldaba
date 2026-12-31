@@ -424,7 +424,7 @@ func TestJobsThatAreNotAcceptable(t *testing.T) {
 
 func TestSettingsAreValidated(t *testing.T) {
 	for _, settings := range []string{
-		`{}`, `{"printers":[]}`,
+		`{}`, `{"printers":[{"id":"a","host":"10.0.0.1","language":"pcl"}]}`,
 		`{"printers":[{"id":"a","host":"8.8.8.8"}]}`, `{"printers":[{"id":"a","host":"127.0.0.1"}]}`, `{"printers":[{"id":"a","host":"169.254.169.254"}]}`, `{"printers":[{"id":"a","host":"printer.local"}]}`,
 		`{"printers":[{"id":"a b","host":"10.0.0.1"}]}`, `{"printers":[{"id":"a","host":"10.0.0.1","port":70000}]}`,
 		`{"printers":[{"id":"a","host":"10.0.0.1"},{"id":"a","host":"10.0.0.2"}]}`, `{"printers":[{"id":"a","host":"10.0.0.1"},{"id":"b","host":"10.0.0.1","port":9100}]}`,

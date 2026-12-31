@@ -2,6 +2,7 @@
 // product's name from the program itself. Add it once with
 // go get -tool github.com/MauricioLeon54/aldaba/cmd/aldaba, then run go tool aldaba:
 //
+//	aldaba new acme -name "Acme Box" -logo logo.svg  start a product: its program, ready to build
 //	aldaba release 0.2.0 -notes "Faster printing"   build, sign and publish a version
 //	aldaba prepare dev 0.2.0                        turn a new box into this product's box, over a cable
 //	aldaba image dev 0.2.0 -chip airoha             the same, as a firmware image for many boxes
@@ -24,10 +25,11 @@ import (
 
 const usage = `aldaba <command>, from the folder of your box program
 
+  new ID [-name TEXT] [-logo SVG] [-color HEX] [-stages LIST] [-o DIR]  start a product, from any folder
   release VERSION [-notes TEXT]              build, sign and publish a version
   prepare STAGE VERSION [-bench] [-host IP]  install it on a new box, over a cable
   image STAGE VERSION -chip CHIP [-o DIR]    make a firmware image with it
-  label SERIAL [-logo SVG] [-color HEX] [-o FILE]  make the label of a box
+  label SERIAL [-o FILE]                     make the label of a box; -logo and -color override the program's
 `
 
 func main() {
@@ -63,6 +65,19 @@ func run(ctx context.Context, tool tool, arguments []string) error {
 	flags := flag.NewFlagSet(arguments[0], flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	switch arguments[0] {
+	case "new":
+		created := newProduct{}
+		flags.StringVar(&created.name, "name", "", "")
+		flags.StringVar(&created.stages, "stages", "dev,prod", "")
+		flags.StringVar(&created.logoPath, "logo", "", "")
+		flags.StringVar(&created.color, "color", "", "")
+		flags.StringVar(&created.directory, "o", "", "")
+		values, err := parse(flags, arguments[1:], 1)
+		if err != nil {
+			return err
+		}
+		created.id = values[0]
+		return tool.create(ctx, created)
 	case "release":
 		notes := flags.String("notes", "", "")
 		values, err := parse(flags, arguments[1:], 1)
@@ -88,7 +103,7 @@ func run(ctx context.Context, tool tool, arguments []string) error {
 		return tool.image(ctx, values[0], values[1], *chip, *directory)
 	case "label":
 		logo := flags.String("logo", "", "")
-		color := flags.String("color", "#111111", "")
+		color := flags.String("color", "", "")
 		path := flags.String("o", "label.svg", "")
 		values, err := parse(flags, arguments[1:], 1)
 		if err != nil {

@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -16,6 +17,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/MauricioLeon54/aldaba/profile"
 )
 
 const secretKey = "-----BEGIN PRIVATE KEY-----\nsecret-4c1\n-----END PRIVATE KEY-----"
@@ -31,6 +34,7 @@ type fakeOffice struct {
 	boxCommands []string
 	changes     string
 	model       string
+	logo        []byte
 	staysOpen   bool
 	arguments   []string
 }
@@ -55,7 +59,9 @@ func (office *fakeOffice) execute(_ context.Context, call call) ([]byte, error) 
 	case strings.HasPrefix(line, "go build"):
 		return nil, os.WriteFile(call.arguments[slices.Index(call.arguments, "-o")+1], []byte("program "+strings.Join(call.environment, " ")), 0o700)
 	case line == "program -profile":
-		return []byte(`{"ID":"acme","DisplayName":"Acme <Box>","Stages":["dev","prod"]}`), nil
+		return json.Marshal(profile.Profile{ID: "acme", DisplayName: "Acme <Box>", Logo: office.logo, Stages: []string{"dev", "prod"}})
+	case strings.HasPrefix(line, "go -C "):
+		return nil, nil
 	case strings.HasPrefix(line, "aws sts"):
 		return []byte("123456789012\n"), nil
 	case strings.HasPrefix(line, "aws s3api list-objects-v2"):
@@ -257,5 +263,56 @@ func TestSecretFilesArePackedPrivate(t *testing.T) {
 		if modes[name] != want {
 			t.Errorf("%s: mode %o, want %o", name, modes[name], want)
 		}
+	}
+}
+
+func TestTheLabelCarriesTheProductsLogo(t *testing.T) {
+	const logo = `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1"><rect width="4" height="1"/></svg>`
+	office := newOffice(t)
+	office.logo = []byte(logo)
+	path := filepath.Join(t.TempDir(), "label.svg")
+	if _, err := office.run("label", "0200c0ffee01", "-o", path); err != nil {
+		t.Fatal(err)
+	}
+	if label, _ := os.ReadFile(path); !strings.Contains(string(label), base64.StdEncoding.EncodeToString([]byte(logo))) || strings.Contains(string(label), "Acme") {
+		t.Errorf("label %s", label)
+	}
+	for _, broken := range []string{"<svg><rect></svg>", "<html><svg/></html>"} {
+		office.logo = []byte(broken)
+		if _, err := office.run("label", "0200c0ffee01", "-o", path); err == nil {
+			t.Errorf("%s: a broken logo leaves an empty label", broken)
+		}
+	}
+}
+
+func TestANewProductIsReadyToBuild(t *testing.T) {
+	office := newOffice(t)
+	directory := t.TempDir()
+	logo := filepath.Join(directory, "brand.svg")
+	_ = os.WriteFile(logo, []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o600)
+	target := filepath.Join(directory, "acme-box")
+	arguments := []string{"new", "acme", "-name", `Acme "Box"`, "-logo", logo, "-color", "#12203A", "-stages", "dev,prod", "-o", target}
+	if _, err := office.run(arguments...); err != nil {
+		t.Fatal(err)
+	}
+	program, _ := os.ReadFile(filepath.Join(target, "main.go"))
+	for _, want := range []string{"//go:embed logo.svg", `"Acme \"Box\""`, `"#12203A"`, `[]string{"dev", "prod"}`, "printer.New()"} {
+		if !strings.Contains(string(program), want) {
+			t.Errorf("%s is missing:\n%s", want, program)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(target, "logo.svg")); err != nil {
+		t.Error(err)
+	}
+	if _, err := office.run(arguments...); err == nil {
+		t.Error("a folder that exists must stay as it is")
+	}
+	for _, wrong := range [][]string{{"new", "Acme"}, {"new", "acme", "-stages", ""}, {"new", "acme", "-color", "red"}, {"new"}} {
+		if _, err := office.run(append(wrong, "-o", filepath.Join(directory, "wrong"))...); err == nil {
+			t.Errorf("%v: expected an error", wrong)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(directory, "wrong")); err == nil {
+		t.Error("a refused product left a folder behind")
 	}
 }

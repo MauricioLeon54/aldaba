@@ -22,11 +22,12 @@ const maxTimeToLive = time.Hour
 
 // New returns the "printer" adapter. Its settings are
 //
-//	{"printers": [{"id": "kitchen", "host": "192.168.1.50", "port": 9100}], "downloadHost": "bucket.s3.us-east-2.amazonaws.com"}
+//	{"printers": [{"id": "kitchen", "host": "192.168.1.50", "port": 9100, "language": "escpos"}], "downloadHost": "bucket.s3.us-east-2.amazonaws.com"}
 //
-// port is optional, and so is downloadHost: without it only jobs carried in the message are accepted.
+// port and language are optional, and so is downloadHost: without it only jobs carried in the message are
+// accepted. The list may be empty, to discover the printers before configuring any.
 func New() adapter.Adapter {
-	return adapter.Adapter{Name: "printer", Operations: []string{"print"}, Configure: configure}
+	return adapter.Adapter{Name: "printer", Operations: []string{"print", "discover"}, Configure: configure}
 }
 
 type service struct {
@@ -38,6 +39,7 @@ type service struct {
 	boot         func() bootClock
 	timing       timing
 	resultReady  chan struct{}
+	search       search
 
 	mu        sync.Mutex
 	store     *store // nil until loaded
@@ -67,6 +69,9 @@ func rejected(format string, arguments ...any) error {
 }
 
 func (service *service) Handle(ctx context.Context, request adapter.Request) (any, error) {
+	if request.Operation == "discover" {
+		return service.discover(ctx)
+	}
 	var body printBody
 	decoder := json.NewDecoder(bytes.NewReader(request.Body))
 	decoder.DisallowUnknownFields()

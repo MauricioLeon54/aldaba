@@ -54,10 +54,11 @@ already prepared and closed.
 ## The label
 
 ```sh
-go tool aldaba label 94:83:c4:00:00:01 -logo logo.svg
+go tool aldaba label 94:83:c4:00:00:01
 ```
 
-Makes an SVG of 62 × 29 mm with your logo or name, the serial and a QR code of the serial.
+Makes an SVG of 62 × 29 mm with the logo of your program (or its name), the serial and a QR code of the serial. A wide
+logo fits best, about three times wider than tall.
 
 ## What ends up on the box
 
