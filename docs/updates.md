@@ -44,4 +44,11 @@ visit.
 
 ## Versions of this library
 
-Semantic versions. While they start with `0.`, a minor version may change the Go API or the messages.
+Semantic versions, listed in [Releases](https://github.com/MauricioLeon54/aldaba/releases). While they start with `0.`, a minor version may change the Go API or the
+messages. A product stays on its version until you change it:
+
+```sh
+go get github.com/MauricioLeon54/aldaba@latest && go mod tidy
+```
+
+That changes nothing on the boxes until you publish a version of your program.
